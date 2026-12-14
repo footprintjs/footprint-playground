@@ -6,11 +6,11 @@ import { pathToFileURL } from 'node:url';
 export const replacements = {
   "footprint-explainable-ui": {
     "from": "file:../explainable-ui",
-    "to": "4.0.0"
+    "to": "4.0.1"
   },
   "footprintjs": {
     "from": "file:../footPrint",
-    "to": "14.11.0"
+    "to": "15.0.0"
   },
   "foottrace": {
     "from": "^3.3.1",
