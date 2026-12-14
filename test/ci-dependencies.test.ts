@@ -23,7 +23,7 @@ describe('disposable CI dependency boundary', () => {
     const prepared = prepareCiManifest(manifest);
     expect(manifest.dependencies.foottrace).toBe('^3.3.1');
     expect(prepared.dependencies).toMatchObject({
-      'footprint-explainable-ui': '4.0.0', footprintjs: '14.11.0', foottrace: '3.3.1',
+      'footprint-explainable-ui': '4.0.0', footprintjs: '15.0.0-rc.0', foottrace: '3.3.1',
     });
     const previous = { ...manifest.dependencies, foottrace: '^1.0.0 || ^2.0.0-rc.1' };
     expect(() => prepareCiManifest({ ...manifest, dependencies: previous }))
@@ -61,6 +61,12 @@ describe('disposable CI dependency boundary', () => {
       footprintjs: 'file:/tmp/footprintjs-candidate.tgz',
     };
     expect(() => prepareCiManifest({ dependencies })).toThrow('Unexpected local dependency: dependencies.footprintjs');
+  });
+
+  it('rejects the previous stable engine in a candidate checkout', () => {
+    const stale = registryEntry('footprintjs', '14.11.0');
+    expect(() => verifyCiLock({ packages: { ...packages, 'node_modules/footprintjs': stale } }))
+      .toThrow('Expected registry lock entry: footprintjs@15.0.0-rc.0');
   });
 
   it('rejects a stale local link or a different registry version after lock refresh', () => {

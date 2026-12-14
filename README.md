@@ -28,7 +28,7 @@ npm run dev
 
 Use FootPrintJS 14.11.0 and Explainable UI 4.0.0 for the sibling checkouts.
 The Playground uses Foottrace `^3.3.1`, the minimum range accepted by both.
-CI pins the published packages to 14.11.0, 4.0.0 and 3.3.1 respectively.
+This compatibility branch tests FootPrintJS 15.0.0-rc.0 with Explainable UI 4.0.0 and Foottrace 3.3.1 in its disposable CI checkout.
 After updating the lock, run `npm ls foottrace --all`. Vite resolves the
 linked libraries' reader imports through the Playground's copy.
 

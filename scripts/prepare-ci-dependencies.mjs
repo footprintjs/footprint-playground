@@ -10,7 +10,7 @@ export const replacements = {
   },
   "footprintjs": {
     "from": "file:../footPrint",
-    "to": "14.11.0"
+    "to": "15.0.0-rc.0"
   },
   "foottrace": {
     "from": "^3.3.1",
