@@ -26,6 +26,12 @@ npm run dev
 
 ## Records and compatibility checks
 
+Use FootPrintJS 14.11.0 and Explainable UI 4.0.0 for the sibling checkouts.
+The Playground uses Foottrace `^3.3.1`, the minimum range accepted by both.
+CI pins the published packages to 14.11.0, 4.0.0 and 3.3.1 respectively.
+After updating the lock, run `npm ls foottrace --all`. Vite resolves the
+linked libraries' reader imports through the Playground's copy.
+
 `footprintjs` owns execution and its engine recorders on `footprintjs/trace`.
 The record API comes from the public `foottrace`, `foottrace/write`, and
 `foottrace/paths` doors. The teaching executor exposes all three record namespaces
