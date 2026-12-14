@@ -6,15 +6,15 @@ import { pathToFileURL } from 'node:url';
 export const replacements = {
   "footprint-explainable-ui": {
     "from": "file:../explainable-ui",
-    "to": "2.2.0"
+    "to": "4.0.0"
   },
   "footprintjs": {
     "from": "file:../footPrint",
-    "to": "14.0.0"
+    "to": "14.11.0"
   },
   "foottrace": {
-    "from": "^1.0.0 || ^2.0.0-rc.1",
-    "to": "2.1.0"
+    "from": "^3.3.1",
+    "to": "3.3.1"
   }
 };
 const sections = ['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies'];
@@ -44,9 +44,18 @@ export function verifyCiLock(lock) {
     }
   }
   for (const [name, { to }] of Object.entries(replacements)) {
-    const entry = packages[`node_modules/${name}`];
-    if (entry?.version !== to || !entry.resolved?.startsWith('https://registry.npmjs.org/') || !entry.integrity) {
+    const root = `node_modules/${name}`;
+    const entry = packages[root];
+    const archive = `https://registry.npmjs.org/${name}/-/${name}-`;
+    if (entry?.version !== to || entry.resolved !== `${archive}${to}.tgz` ||
+        (entry.name ?? name) !== name || !entry.integrity) {
       throw new Error(`Expected registry lock entry: ${name}@${to}`);
+    }
+    for (const [path, item] of Object.entries(packages)) {
+      if (!path || path === root) continue;
+      if (path.endsWith('/' + root) || item.name === name || item.resolved?.startsWith(archive)) {
+        throw new Error(`Duplicate or aliased ${name} in CI lock: ${path}`);
+      }
     }
   }
 }
