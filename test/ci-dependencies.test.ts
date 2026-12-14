@@ -1,14 +1,16 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { prepareCiManifest, replacements, verifyCiLock } from '../scripts/prepare-ci-dependencies.mjs';
 
-const checkout = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
-// Only undo a complete CI transformation. Exercise authored dependencies as-is locally.
-const preparedCheckout = Object.entries(replacements).every(([name, rule]) => checkout.dependencies[name] === rule.to);
-const manifest = structuredClone(checkout);
-if (preparedCheckout) {
-  for (const [name, rule] of Object.entries(replacements)) manifest.dependencies[name] = rule.from;
-}
+// Both CI and the engine audit rewrite package.json before running this suite.
+// Exercise the pre-install input independently of either temporary checkout.
+const manifest = {
+  dependencies: {
+    'footprint-explainable-ui': 'file:../explainable-ui',
+    footprintjs: 'file:../footPrint',
+    foottrace: '^3.3.1',
+    unrelated: '^1.0.0',
+  },
+};
 
 const registryEntry = (name: string, version: string) => ({
   version, resolved: `https://registry.npmjs.org/${name}/-/${name}-${version}.tgz`, integrity: 'fixture',
@@ -19,7 +21,6 @@ const packages = Object.fromEntries(Object.entries(replacements).map(([name, { t
 describe('disposable CI dependency boundary', () => {
   it('requires the Foottrace 3 range before pinning the reviewed engine and reader', () => {
     const prepared = prepareCiManifest(manifest);
-    if (preparedCheckout) expect(prepared).toEqual(checkout);
     expect(manifest.dependencies.foottrace).toBe('^3.3.1');
     expect(prepared.dependencies).toMatchObject({
       'footprint-explainable-ui': '4.0.0', footprintjs: '14.11.0', foottrace: '3.3.1',
@@ -40,16 +41,26 @@ describe('disposable CI dependency boundary', () => {
   });
 
   it.each(['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies'])('rejects an unreviewed file link in %s', section => {
-    const input = { ...manifest, [section]: { ...manifest[section], unexpected: 'file:../other' } };
+    const existing = section === 'dependencies' ? manifest.dependencies : {};
+    const input = { ...manifest, [section]: { ...existing, unexpected: 'file:../other' } };
     expect(() => prepareCiManifest(input)).toThrow('Unexpected local dependency');
   });
 
   it('rejects a moved or already-replaced link instead of masking a manifest change', () => {
-    const name = Object.keys(replacements)[0];
+    const name = 'footprint-explainable-ui';
     const input = { ...manifest, dependencies: { ...manifest.dependencies, [name]: 'file:../unexpected' } };
     expect(() => prepareCiManifest(input)).toThrow('Unexpected local dependency');
     input.dependencies[name] = replacements[name].to;
     expect(() => prepareCiManifest(input)).toThrow('Expected authored dependency');
+  });
+
+  it('refuses to treat the swapped audit package as an authored checkout', () => {
+    const dependencies = {
+      ...manifest.dependencies,
+      'footprint-explainable-ui': '4.0.0',
+      footprintjs: 'file:/tmp/footprintjs-candidate.tgz',
+    };
+    expect(() => prepareCiManifest({ dependencies })).toThrow('Unexpected local dependency: dependencies.footprintjs');
   });
 
   it('rejects a stale local link or a different registry version after lock refresh', () => {
